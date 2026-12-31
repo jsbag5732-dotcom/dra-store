@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dra Store</title>
+  <style>
+    :root { --bg:#fafafa; --card:#fff; --ink:#111; --muted:#666; --line:#e5e5e5; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); }
+    header { position:sticky; top:0; background:rgba(255,255,255,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+    .wrap { max-width:980px; margin:0 auto; padding:16px; }
+    .bar { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { font-weight:700; letter-spacing:.04em; font-size:18px; }
+    nav { display:flex; gap:8px; }
+    button { border:1px solid var(--line); background:#fff; color:var(--ink); padding:8px 12px; border-radius:8px; cursor:pointer; font-size:14px; }
+    button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; margin-top:20px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+    .thumb { aspect-ratio:4/3; background:#f0f0f0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; overflow:hidden; }
+    .thumb img { width:100%; height:100%; object-fit:cover; }
+    .body { padding:14px; display:flex; flex-direction:column; gap:8px; flex:1; }
+    .price { font-weight:700; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .modal { width:100%; max-width:460px; background:#fff; border-radius:14px; padding:20px; max-height:90vh; overflow:auto; }
+    input, select { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; margin-top:6px; margin-bottom:12px; }
+    .box { background:#f6f6f6; border:1px solid var(--line); border-radius:10px; padding:12px; font-size:14px; line-height:1.6; }
+    .row { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+    .muted { color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">Dra Store</div>
+      <nav>
+        <button onclick="showView('store')">스토어</button>
+        <button onclick="openCart()">장바구니 (<span id="cartCount">0</span>)</button>
+        <button onclick="showView('orders')">주문조회</button>
+        <button onclick="openAdmin()">관리자</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="view-store">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button onclick="setFilter('all')">전체</button>
+        <button onclick="setFilter('digital')">디지털</button>
+        <button onclick="setFilter('physical')">실물</button>
+      </div>
+      <div id="productGrid" class="grid"></div>
+    </section>
+
+    <section id="view-orders" style="display:none;">
+      <h3>주문조회</h3>
+      <input id="lookupInput" placeholder="주문번호 또는 입금자명 입력" />
+      <button class="primary" onclick="lookupOrders()">조회하기</button>
+      <div id="lookupResult" style="margin-top:16px;"></div>
+    </section>
+
+    <section id="view-admin" style="display:none;">
+      <h3>관리자 · 초간단 상품 등록</h3>
+      <div class="box" style="margin-bottom:14px;">
+        <label>상품명 <input id="pTitle" placeholder="예: 미니멀 포스터" /></label>
+        <label>가격(원) <input id="pPrice" type="number" placeholder="15000" /></label>
+        <label>사진 URL <input id="pImg" placeholder="https://... (비워도 됨)" /></label>
+        <label>유형
+          <select id="pType">
+            <option value="physical">실물</option>
+            <option value="digital">디지털</option>
+          </select>
+        </label>
+        <button class="primary" onclick="addProduct()">상품 등록</button>
+      </div>
+      <h4>주문 입금 확인</h4>
+      <div id="adminOrders"></div>
+    </section>
+  </main>
+
+  <div id="cartModal" class="modal-bg" onclick="if(event.target===this)closeModal('cartModal')">
+    <div class="modal">
+      <h3>장바구니 / 무통장 주문</h3>
+      <div id="cartItems"></div>
+      <div id="checkoutForm" style="margin-top:12px;">
+        <label>입금자명 <input id="depositor" placeholder="홍길동" /></label>
+        <label>이메일 <input id="email" placeholder="buyer@example.com" /></label>
+        <div id="shippingFields">
+          <label>배송지 <input id="address" placeholder="도로명 주소" /></label>
+          <label>연락처 <input id="phone" placeholder="010-0000-0000" /></label>
+        </div>
+        <button class="primary" style="width:100%;" onclick="placeOrder()">주문 접수 및 계좌 확인</button>
+      </div>
+      <div id="bankNotice" class="box" style="display:none;margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const BANK = { bank: '토스뱅크', account: '1908-3935-5328', holder: '박준수' };
+    const KEY_P = 'dra_products_v1', KEY_O = 'dra_orders_v1';
+    let filter = 'all', cart = [];
+
+    const load = (k, d) => JSON.parse(localStorage.getItem(k) || 'null') ?? d;
+    const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    if (!localStorage.getItem(KEY_P)) {
+      save(KEY_P, [
+        { id: 1, title: 'Dra 에디션 노트', price: 18000, type: 'physical', img: '' },
+        { id: 2, title: '클린 월페이퍼 팩', price: 9000, type: 'digital', img: '' }
+      ]);
+    }
+
+    function showView(name) {
+      ['store','orders','admin'].forEach(v => {
+        document.getElementById('view-' + v).style.display = v === name ? 'block' : 'none';
+      });
+      if (name === 'admin') renderAdminOrders();
+    }
+
+    function setFilter(f) { filter = f; renderProducts(); }
+
+    function renderProducts() {
+      const list = load(KEY_P, []).filter(p => filter === 'all' || p.type === filter);
+      document.getElementById('productGrid').innerHTML = list.map(p => `
+        <div class="card">
+          <div class="thumb">${p.img ? `<img src="${p.img}" alt="${p.title}">` : (p.type === 'digital' ? 'DIGITAL' : 'OBJECT')}</div>
+          <div class="body">
+            <div>${p.title} <span class="muted">(${p.type === 'digital' ? '디지털' : '실물'})</span></div>
+            <div class="price">${Number(p.price).toLocaleString()}원</div>
+            <button onclick="addToCart(${p.id})" style="margin-top:auto;">담기</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const p = load(KEY_P, []).find(x => x.id === id);
+      if (!p) return;
+      const found = cart.find(x => x.id === id);
+      if (found) found.qty += 1; else cart.push({ ...p, qty: 1 });
+      document.getElementById('cartCount').textContent = cart.reduce((s, x) => s + x.qty, 0);
+    }
+
+    function openCart() {
+      document.getElementById('bankNotice').style.display = 'none';
+      const hasPhysical = cart.some(x => x.type === 'physical');
+      document.getElementById('shippingFields').style.display = hasPhysical ? 'block' : 'none';
+      document.getElementById('cartItems').innerHTML = cart.length
+        ? cart.map(x => `<div class="row"><span>${x.title} × ${x.qty}</span><strong>${(x.price * x.qty).toLocaleString()}원</strong></div>`).join('')
+        : '<p class="muted">장바구니가 비어 있습니다.</p>';
+      document.getElementById('cartModal').classList.add('open');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function placeOrder() {
+      if (!cart.length) return alert('상품을 먼저 담아주세요.');
+      const depositor = document.getElementById('depositor').value.trim();
+      const email = document.getElementById('email').value.trim();
+      if (!depositor || !email) return alert('입금자명과 이메일을 입력해 주세요.');
+      const total = cart.reduce((s, x) => s + x.price * x.qty, 0);
+      const code = 'DRA-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      const orders = load(KEY_O, []);
+      orders.unshift({ code, depositor, email, total, items: [...cart], status: 'pending' });
+      save(KEY_O, orders);
+      cart = [];
+      document.getElementById('cartCount').textContent = '0';
+      const notice = document.getElementById('bankNotice');
+      notice.style.display = 'block';
+      notice.innerHTML = `
+        <strong>주문 접수 완료 (${code})</strong><br>
+        입금 계좌: <b>${BANK.bank} ${BANK.account}</b> (예금주: ${BANK.holder})<br>
+        입금 금액: <b>${total.toLocaleString()}원</b><br>
+        <button onclick="navigator.clipboard?.writeText('${BANK.account.replace(/-/g,'')}')" style="margin-top:8px;">계좌번호 복사</button>
+      `;
+    }
+
+    function lookupOrders() {
+      const q = document.getElementById('lookupInput').value.trim().toLowerCase();
+      const orders = load(KEY_O, []).filter(o => o.code.toLowerCase().includes(q) || o.depositor.toLowerCase().includes(q));
+      document.getElementById('lookupResult').innerHTML = orders.length
+        ? orders.map(o => `<div class="box" style="margin-bottom:8px;"><b>${o.code}</b> · ${o.depositor} · ${o.total.toLocaleString()}원 · 상태: <b>${o.status === 'paid' ? '입금확인완료' : '입금대기'}</b></div>`).join('')
+        : '<p class="muted">일치하는 주문이 없습니다.</p>';
+    }
+
+    function openAdmin() {
+      const pin = prompt('관리자 PIN (기본 1234)');
+      if (pin !== '1234') return alert('PIN이 올바르지 않습니다.');
+      showView('admin');
+    }
+
+    function addProduct() {
+      const title = document.getElementById('pTitle').value.trim();
+      const price = Number(document.getElementById('pPrice').value);
+      const img = document.getElementById('pImg').value.trim();
+      const type = document.getElementById('pType').value;
+      if (!title || !price) return alert('상품명과 가격을 입력해 주세요.');
+      const list = load(KEY_P, []);
+      list.unshift({ id: Date.now(), title, price, img, type });
+      save(KEY_P, list);
+      document.getElementById('pTitle').value = '';
+      document.getElementById('pPrice').value = '';
+      document.getElementById('pImg').value = '';
+      renderProducts();
+      alert('등록되었습니다.');
+    }
+
+    function renderAdminOrders() {
+      const orders = load(KEY_O, []);
+      document.getElementById('adminOrders').innerHTML = orders.length
+        ? orders.map((o, i) => `
+          <div class="box" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div><b>${o.code}</b> / ${o.depositor} / ${o.total.toLocaleString()}원 / ${o.status}</div>
+            <button onclick="markPaid(${i})">입금확인</button>
+          </div>
+        `).join('')
+        : '<p class="muted">접수된 주문이 없습니다.</p>';
+    }
+
+    function markPaid(i) {
+      const orders = load(KEY_O, []);
+      orders[i].status = 'paid';
+      save(KEY_O, orders);
+      renderAdminOrders();
+    }
+
+    renderProducts();
+  </script>
+</body>
+</html>
