@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dra Store — Maine</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #171717;
+      --muted: #6b6b6b;
+      --line: #e2ddd3;
+      --accent: #111111;
+      --soft: #efece4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(246, 244, 239, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 44px;
+    }
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      text-decoration: none;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      border-radius: 10px;
+      padding: 9px 14px;
+    }
+    button.ghost {
+      background: var(--soft);
+      border-color: transparent;
+    }
+    button.active {
+      background: #171717;
+      color: #fff;
+      border-color: #171717;
+    }
+    .hero { padding: 20px 0 6px; }
+    .hero h1 {
+      margin: 0;
+      font-size: 1.9rem;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (min-width: 720px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb {
+      aspect-ratio: 3 / 4;
+      background: #e9e5dc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .tag { font-size: 0.75rem; color: var(--muted); }
+    .title { font-weight: 700; font-size: 0.94rem; line-height: 1.35; }
+    .desc { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+    .price { font-weight: 800; font-size: 0.98rem; margin-top: auto; padding-top: 4px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+    .field label { font-size: 0.84rem; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #fff;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px 10px;
+    }
+    @media (min-width: 640px) {
+      .form-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .list-row {
+      border-top: 1px solid var(--line);
+      padding: 10px 0;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .qty-box { display: inline-flex; align-items: center; gap: 6px; }
+    .status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      background: var(--soft);
+      white-space: nowrap;
+    }
+    .chat-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 12px;
+      height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 8px 12px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .msg.mine {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.other {
+      align-self: flex-start;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-meta {
+      font-size: 0.7rem;
+      opacity: 0.7;
+      margin-top: 3px;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chat-input-row input {
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #fff;
+    }
+    .room-chip {
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: left;
+      width: 100%;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: #171717;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .notice {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--soft);
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#store" onclick="showStore(); return false;">DRA STORE</a>
+      <nav class="nav" aria-label="주요 메뉴">
+        <button id="nav-store" class="active" onclick="showStore()">스토어</button>
+        <button id="nav-cart" onclick="openCart()">장바구니 (<span id="cart-count">0</span>)</button>
+        <button id="nav-orders" onclick="openOrders()">주문 조회</button>
+        <button id="nav-chat" onclick="openChat()">문의</button>
+        <button id="nav-admin" onclick="openAdmin()">관리자</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 스토어 -->
+    <section id="store-view">
+      <div class="hero">
+        <h1>Maine</h1>
+        <p>Thank you for choosing Dra</p>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="tab-all" class="active" onclick="setFilter('전체')">전체</button>
+        <button id="tab-digital" onclick="setFilter('디지털상품')">디지털상품</button>
+        <button id="tab-online" onclick="setFilter('온라인상품')">온라인상품</button>
+      </div>
+      <div id="product-grid" class="grid"></div>
+    </section>
+
+    <!-- 장바구니 -->
+    <section id="cart-view" class="panel hidden">
+      <div class="row" style="justify-content:space-between;margin:0;">
+        <strong>장바구니</strong>
+        <button onclick="showStore()">스토어로 돌아가기</button>
+      </div>
+      <div id="cart-list" style="margin-top:10px;"></div>
+
+      <div class="form-grid two-col" style="margin-top:12px;">
+        <div class="field">
+          <label for="buyer-name">주문자 이름</label>
+          <input id="buyer-name" placeholder="예: 홍길동" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="buyer-phone">휴대폰번호</label>
+          <input id="buyer-phone" type="tel" inputmode="tel" placeholder="예: 010-1234-5678" autocomplete="tel" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="buyer-address">주소 (또는 수령 이메일/계정)</label>
+        <input id="buyer-address" placeholder="예: 대전광역시 대덕구 ... 또는 디지털 수령 정보" autocomplete="street-address" />
+      </div>
+      <div class="form-grid two-col">
+        <div class="field">
+          <label for="buyer-address-detail">상세주소 / 전달 메모</label>
+          <input id="buyer-address-detail" placeholder="예: 101동 1001호" />
+        </div>
+        <div class="field">
+          <label for="depositor-name">입금자명</label>
+          <input id="depositor-name" placeholder="실제 입금할 이름" />
+        </div>
+      </div>
+
+      <div class="panel" style="background:var(--bg);margin-top:12px;padding:12px;">
+        <div class="muted">입금 계좌 안내</div>
+        <div class="row" style="justify-content:space-between;margin-top:4px;">
+          <strong>토스뱅크 1908-3935-5328 (박준수)</strong>
+          <button type="button" onclick="copyAccount()">계좌 복사</button>
+        </div>
+      </div>
+      <div class="notice">
+        개인정보는 주문 확인 및 상품 전달·문의 응대 목적으로만 이용됩니다. 디지털·온라인 상품은 전달 완료 후 교환·환불이 제한될 수 있으며, 문의는 <strong>문의</strong> 탭으로 남겨 주세요.
+      </div>
+      <div class="row">
+        <button class="primary" onclick="submitOrder()">주문 접수</button>
+      </div>
+    </section>
+
+    <!-- 주문 조회 -->
+    <section id="orders-view" class="panel hidden">
+      <div class="row" style="justify-content:space-between;margin:0;">
+        <strong>주문 조회</strong>
+        <button onclick="showStore()">스토어로 돌아가기</button>
+      </div>
+      <p class="muted" style="margin:8px 0 0;">이 기기에서 접수한 최근 주문 내역이 표시됩니다. 다른 기기라면 주문번호로 조회를 시도해 보세요.</p>
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <input id="order-lookup-id" placeholder="주문번호 입력 (예: ORD-123456)" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;" onkeydown="if(event.key==='Enter')lookupOrderById()" />
+        <button type="button" onclick="lookupOrderById()">번호로 조회</button>
+      </div>
+      <div id="order-lookup-result" style="margin-top:8px;"></div>
+      <div id="orders-list" style="margin-top:10px;"></div>
+    </section>
+
+    <!-- 구매자 문의 채팅방 -->
+    <section id="chat-view" class="panel hidden">
+      <div class="row" style="justify-content:space-between;margin:0;">
+        <strong>1:1 문의</strong>
+        <button onclick="showStore()">스토어로 돌아가기</button>
+      </div>
+      <div class="field">
+        <label for="chat-buyer-name">이름 또는 닉네임</label>
+        <input id="chat-buyer-name" placeholder="예: 홍길동" />
+      </div>
+      <div id="buyer-chat-box" class="chat-box">
+        <p class="muted">메시지를 보내면 관리자가 확인 후 답장합니다.</p>
+      </div>
+      <div class="chat-input-row">
+        <input id="buyer-chat-input" placeholder="문의 내용을 입력하세요" onkeydown="if(event.key==='Enter')sendBuyerMessage()" />
+        <button class="primary" onclick="sendBuyerMessage()">전송</button>
+      </div>
+    </section>
+
+    <!-- 관리자 -->
+    <section id="admin-view" class="panel hidden">
+      <div class="row" style="justify-content:space-between;margin:0;">
+        <strong>관리자 모드</strong>
+        <div class="row" style="margin:0;">
+          <button id="btn-admin-logout" class="hidden" onclick="logoutAdmin()">로그아웃</button>
+          <button onclick="showStore()">스토어로</button>
+        </div>
+      </div>
+
+      <div id="admin-lock">
+        <div class="field">
+          <label for="admin-email">관리자 이메일</label>
+          <input id="admin-email" type="email" placeholder="Supabase Auth 이메일" />
+        </div>
+        <div class="field">
+          <label for="admin-password">비밀번호</label>
+          <input id="admin-password" type="password" placeholder="비밀번호" onkeydown="if(event.key==='Enter')loginAdmin()" />
+        </div>
+        <div class="row">
+          <button class="primary" onclick="loginAdmin()">로그인</button>
+        </div>
+      </div>
+
+      <div id="admin-body" class="hidden">
+        <h3 style="margin:16px 0 6px;"><span id="form-mode-label">상품 등록</span></h3>
+        <input id="p-edit-id" type="hidden" />
+        <div class="field">
+          <label for="p-title">상품명</label>
+          <input id="p-title" placeholder="상품명 입력" />
+        </div>
+        <div class="field">
+          <label for="p-cat">카테고리</label>
+          <select id="p-cat">
+            <option value="디지털상품">디지털상품</option>
+            <option value="온라인상품">온라인상품</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-price">가격 (원)</label>
+          <input id="p-price" type="number" min="0" placeholder="10000" />
+        </div>
+        <div class="field">
+          <label for="p-desc">설명 (선택)</label>
+          <textarea id="p-desc" rows="2" placeholder="간단한 상품 설명"></textarea>
+        </div>
+        <div class="field">
+          <label for="p-img">이미지 (2MB 이하, 자동 압축 저장)</label>
+          <input id="p-img" type="file" accept="image/*" />
+          <div id="img-preview-wrap" class="row hidden">
+            <img id="img-preview" alt="미리보기" style="width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);" />
+            <button type="button" onclick="clearPendingImg()">이미지 제거</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="primary" onclick="saveProduct()">저장</button>
+          <button type="button" onclick="resetForm()">입력 초기화</button>
+        </div>
+
+        <h3 style="margin:22px 0 6px;">등록된 상품</h3>
+        <div id="admin-products"></div>
+
+        <h3 style="margin:22px 0 6px;">주문 내역 (전체)</h3>
+        <div id="admin-orders"></div>
+
+        <h3 style="margin:22px 0 6px;">문의 채팅방 관리</h3>
+        <div id="admin-room-list" class="row" style="flex-direction:column;align-items:stretch;"></div>
+        <div id="admin-chat-wrap" class="hidden">
+          <div class="muted" style="margin-top:8px;">선택된 방: <strong id="admin-active-room-label"></strong></div>
+          <div id="admin-chat-box" class="chat-box"></div>
+          <div class="chat-input-row">
+            <input id="admin-chat-input" placeholder="답장을 입력하세요" onkeydown="if(event.key==='Enter')sendAdminMessage()" />
+            <button class="primary" onclick="sendAdminMessage()">전송</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ★ 복사한 Supabase Publishable key (sb_publishable_...)로 교체하세요.
+    const SUPABASE_URL = 'https://uwuuhkowwuqvcudckfha.supabase.co';
+    const SUPABASE_ANON_KEY = '여기에_PUBLISHABLE_KEY_붙여넣기';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const ACCOUNT_TEXT = '토스뱅크 1908-3935-5328 (박준수)';
+    const KEY_CART = 'dra_store_cart_v2';
+    const KEY_MY_ORDERS = 'dra_store_my_orders_v2';
+    const KEY_ROOM_ID = 'dra_store_chat_room_id';
+    const KEY_CHAT_NAME = 'dra_store_chat_name';
+    const ORDER_STATUSES = ['입금대기', '입금확인', '전달완료', '취소/환불'];
+
+    let filterCat = '전체';
+    let allProducts = [];
+    let cart = loadJSON(KEY_CART, []);
+    let pendingImg = '';
+    let activeAdminRoom = '';
+    let inquiryChannel = null;
+    let reconnectTimer = null;
+
+    function getRoomId() {
+      let id = localStorage.getItem(KEY_ROOM_ID);
+      if (!id) {
+        id = 'room_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem(KEY_ROOM_ID, id);
+      }
+      return id;
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function setNavActive(name) {
+      ['store', 'cart', 'orders', 'chat', 'admin'].forEach(k => {
+        document.getElementById('nav-' + k).classList.toggle('active', k === name);
+      });
+    }
+
+    function showOnlyView(viewId, navName) {
+      ['store-view', 'cart-view', 'orders-view', 'chat-view', 'admin-view'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      setNavActive(navName);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function sanitizeImgSrc(src) {
+      if (!src) return '';
+      if (src.startsWith('data:image/')) return src;
+      try {
+        const u = new URL(src);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? src : '';
+      } catch {
+        return '';
+      }
+    }
+
+    // ── 스토어 ─────────────────────────────────────────────
+    async function loadProducts() {
+      const { data, error } = await db
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) {
+        toast('상품을 불러오지 못했습니다.');
+        return;
+      }
+      allProducts = data || [];
+      renderProducts();
+    }
+
+    function showStore() {
+      showOnlyView('store-view', 'store');
+      loadProducts();
+    }
+
+    function setFilter(cat) {
+      filterCat = cat;
+      document.getElementById('tab-all').classList.toggle('active', cat === '전체');
+      document.getElementById('tab-digital').classList.toggle('active', cat === '디지털상품');
+      document.getElementById('tab-online').classList.toggle('active', cat === '온라인상품');
+      showOnlyView('store-view', 'store');
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const filtered = filterCat === '전체'
+        ? allProducts
+        : allProducts.filter(p => p.category === filterCat);
+      const grid = document.getElementById('product-grid');
+      if (!filtered.length) {
+        grid.innerHTML = '<p class="muted">표시할 상품이 없습니다.</p>';
+        return;
+      }
+      grid.innerHTML = filtered.map(p => {
+        const safeImg = sanitizeImgSrc(p.img);
+        return `
+          <article class="card">
+            <div class="thumb">${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(p.title)}" />` : `<span class="muted">NO IMAGE</span>`}</div>
+            <div class="body">
+              <span class="tag">${escapeHtml(p.category)}</span>
+              <div class="title">${escapeHtml(p.title)}</div>
+              ${p.description ? `<div class="desc">${escapeHtml(p.description)}</div>` : ''}
+              <div class="price">${Number(p.price || 0).toLocaleString()}원</div>
+              <button class="primary" onclick="addToCart('${escapeHtml(p.id)}')">담기</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ── 장바구니 & 주문 ─────────────────────────────────────
+    function addToCart(id) {
+      const item = allProducts.find(p => p.id === id);
+      if (!item) return;
+      const found = cart.find(c => c.id === id);
+      if (found) found.qty += 1;
+      else cart.push({ id: item.id, title: item.title, price: Number(item.price || 0), qty: 1 });
+      saveJSON(KEY_CART, cart);
+      updateCartCount();
+      toast('장바구니에 담았습니다.');
+    }
+
+    function changeQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx < 0) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      saveJSON(KEY_CART, cart);
+      updateCartCount();
+      renderCartItems();
+    }
+
+    function updateCartCount() {
+      document.getElementById('cart-count').textContent = cart.reduce((s, c) => s + c.qty, 0);
+    }
+
+    function renderCartItems() {
+      const box = document.getElementById('cart-list');
+      if (!cart.length) {
+        box.innerHTML = '<p class="muted">장바구니가 비어 있습니다.</p>';
+        return;
+      }
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      box.innerHTML = cart.map(c => `
+        <div class="list-row">
+          <div>
+            <strong>${escapeHtml(c.title)}</strong><br/>
+            <span class="muted">${(c.price * c.qty).toLocaleString()}원</span>
+          </div>
+          <div class="qty-box">
+            <button type="button" onclick="changeQty('${escapeHtml(c.id)}', -1)">-</button>
+            <span>${c.qty}</span>
+            <button type="button" onclick="changeQty('${escapeHtml(c.id)}', 1)">+</button>
+          </div>
+        </div>
+      `).join('') + `<div class="list-row"><strong>합계</strong><strong>${total.toLocaleString()}원</strong></div>`;
+    }
+
+    function openCart() {
+      showOnlyView('cart-view', 'cart');
+      renderCartItems();
+    }
+
+    async function copyAccount() {
+      try {
+        await navigator.clipboard.writeText(ACCOUNT_TEXT);
+        toast('계좌번호를 복사했습니다.');
+      } catch {
+        toast(ACCOUNT_TEXT);
+      }
+    }
+
+    async function submitOrder() {
+      if (!cart.length) return toast('장바구니가 비어 있습니다.');
+      const buyerName = document.getElementById('buyer-name').value.trim();
+      const buyerPhone = document.getElementById('buyer-phone').value.trim();
+      const address = document.getElementById('buyer-address').value.trim();
+      const addressDetail = document.getElementById('buyer-address-detail').value.trim();
+      const depositorName = document.getElementById('depositor-name').value.trim();
+
+      if (!buyerName) return toast('주문자 이름을 입력해 주세요.');
+      if (!buyerPhone) return toast('휴대폰번호를 입력해 주세요.');
+      if (!address) return toast('주소 또는 수령 정보를 입력해 주세요.');
+      if (!depositorName) return toast('입금자명을 입력해 주세요.');
+
+      const orderId = 'ORD-' + String(Date.now()).slice(-6);
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const payload = {
+        id: orderId,
+        buyer_name: buyerName,
+        buyer_phone: buyerPhone,
+        address,
+        address_detail: addressDetail,
+        depositor_name: depositorName,
+        items: cart.map(c => ({ ...c })),
+        total,
+        status: '입금대기'
+      };
+
+      const { error } = await db.from('orders').insert([payload]);
+      if (error) return toast('주문 접수 실패: ' + error.message);
+
+      const myOrders = loadJSON(KEY_MY_ORDERS, []);
+      myOrders.unshift({ ...payload, createdAt: new Date().toLocaleString('ko-KR') });
+      saveJSON(KEY_MY_ORDERS, myOrders);
+
+      cart = [];
+      saveJSON(KEY_CART, cart);
+      updateCartCount();
+      ['buyer-name', 'buyer-phone', 'buyer-address', 'buyer-address-detail', 'depositor-name'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      toast(`주문 접수 완료 (${orderId})`);
+      openOrders();
+    }
+
+    function openOrders() {
+      showOnlyView('orders-view', 'orders');
+      const orders = loadJSON(KEY_MY_ORDERS, []);
+      document.getElementById('orders-list').innerHTML = orders.map(o => `
+        <div class="list-row">
+          <div>
+            <strong>${escapeHtml(o.id)}</strong> · ${escapeHtml(o.buyer_name)} (입금자: ${escapeHtml(o.depositor_name)}) · ${Number(o.total).toLocaleString()}원<br/>
+            <span class="muted">${escapeHtml(o.createdAt)} / ${(o.items || []).map(i => `${escapeHtml(i.title)}×${i.qty}`).join(', ')}</span><br/>
+            <span class="muted">${escapeHtml(o.buyer_phone)} / ${escapeHtml(o.address)} ${escapeHtml(o.address_detail || '')}</span>
+          </div>
+          <span class="status">${escapeHtml(o.status || '입금대기')}</span>
+        </div>
+      `).join('') || '<p class="muted">이 기기에서 접수한 주문 내역이 없습니다.</p>';
+    }
+
+    async function lookupOrderById() {
+      const id = document.getElementById('order-lookup-id').value.trim().toUpperCase();
+      const resultBox = document.getElementById('order-lookup-result');
+      if (!id) return toast('주문번호를 입력해 주세요.');
+
+      const localOrders = loadJSON(KEY_MY_ORDERS, []);
+      const localMatch = localOrders.find(o => String(o.id).toUpperCase() === id);
+      if (localMatch) {
+        resultBox.innerHTML = `
+          <div class="list-row">
+            <div>
+              <strong>${escapeHtml(localMatch.id)}</strong> · ${escapeHtml(localMatch.buyer_name)} · ${Number(localMatch.total).toLocaleString()}원<br/>
+              <span class="muted">${(localMatch.items || []).map(i => `${escapeHtml(i.title)}×${i.qty}`).join(', ')}</span>
+            </div>
+            <span class="status">${escapeHtml(localMatch.status || '입금대기')}</span>
+          </div>
+        `;
+        return;
+      }
+
+      const { data, error } = await db
+        .from('orders')
+        .select('id, buyer_name, items, total, status, created_at')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (error || !data) {
+        resultBox.innerHTML = '<p class="muted">직접 조회할 수 없는 주문이거나 존재하지 않습니다. <strong>문의</strong> 탭에서 주문번호로 확인해 주세요.</p>';
+        return;
+      }
+
+      resultBox.innerHTML = `
+        <div class="list-row">
+          <div>
+            <strong>${escapeHtml(data.id)}</strong> · ${escapeHtml(data.buyer_name)} · ${Number(data.total).toLocaleString()}원<br/>
+            <span class="muted">${(data.items || []).map(i => `${escapeHtml(i.title)}×${i.qty}`).join(', ')}</span>
+          </div>
+          <span class="status">${escapeHtml(data.status || '입금대기')}</span>
+        </div>
+      `;
+    }
+
+    // ── 문의 채팅 (구매자) ──────────────────────────────────
+    async function openChat() {
+      showOnlyView('chat-view', 'chat');
+      const savedName = localStorage.getItem(KEY_CHAT_NAME) || '';
+      if (savedName) document.getElementById('chat-buyer-name').value = savedName;
+      await loadBuyerMessages();
+      subscribeInquiries();
+    }
+
+    async function loadBuyerMessages() {
+      const roomId = getRoomId();
+      const { data, error } = await db
+        .from('inquiries')
+        .select('*')
+        .eq('room_id', roomId)
+        .order('created_at', { ascending: true });
+      if (error) return;
+      renderMessages('buyer-chat-box', data || [], 'buyer');
+    }
+
+    async function sendBuyerMessage() {
+      const nameInput = document.getElementById('chat-buyer-name');
+      const msgInput = document.getElementById('buyer-chat-input');
+      const buyerName = nameInput.value.trim();
+      const message = msgInput.value.trim();
+      if (!buyerName) return toast('이름 또는 닉네임을 먼저 입력해 주세요.');
+      if (!message) return;
+
+      localStorage.setItem(KEY_CHAT_NAME, buyerName);
+      const { error } = await db.from('inquiries').insert([{
+        room_id: getRoomId(),
+        buyer_name: buyerName,
+        sender: 'buyer',
+        message
+      }]);
+      if (error) return toast('전송 실패: ' + error.message);
+      msgInput.value = '';
+      await loadBuyerMessages();
+    }
+
+    function renderMessages(boxId, rows, myRole) {
+      const box = document.getElementById(boxId);
+      if (!rows.length) {
+        box.innerHTML = '<p class="muted">아직 메시지가 없습니다.</p>';
+        return;
+      }
+      box.innerHTML = rows.map(r => {
+        const mine = r.sender === myRole;
+        const time = new Date(r.created_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        const senderLabel = r.sender === 'admin' ? '관리자' : r.buyer_name;
+        return `
+          <div class="msg ${mine ? 'mine' : 'other'}">
+            <div>${escapeHtml(r.message)}</div>
+            <div class="msg-meta">${escapeHtml(senderLabel)} · ${time}</div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function subscribeInquiries() {
+      if (inquiryChannel) return;
+      inquiryChannel = db
+        .channel('dra-inquiries-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, () => {
+          if (!document.getElementById('chat-view').classList.contains('hidden')) {
+            loadBuyerMessages();
+          }
+          if (!document.getElementById('admin-body').classList.contains('hidden')) {
+            loadAdminRooms();
+            if (activeAdminRoom) loadAdminRoomMessages(activeAdminRoom);
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            db.removeChannel(inquiryChannel);
+            inquiryChannel = null;
+            clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(subscribeInquiries, 2000);
+          }
+        });
+    }
+
+    // ── 관리자 ─────────────────────────────────────────────
+    async function openAdmin() {
+      showOnlyView('admin-view', 'admin');
+      const { data: { session } } = await db.auth.getSession();
+      const authed = !!session;
+      document.getElementById('admin-lock').classList.toggle('hidden', authed);
+      document.getElementById('admin-body').classList.toggle('hidden', !authed);
+      document.getElementById('btn-admin-logout').classList.toggle('hidden', !authed);
+      if (authed) {
+        await Promise.all([loadProducts(), loadAdminOrders(), loadAdminRooms()]);
+        renderAdminProducts();
+        subscribeInquiries();
+      }
+    }
+
+    async function loginAdmin() {
+      const email = document.getElementById('admin-email').value.trim();
+      const password = document.getElementById('admin-password').value;
+      if (!email || !password) return toast('이메일과 비밀번호를 입력해 주세요.');
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) return toast('로그인 실패: ' + error.message);
+      document.getElementById('admin-password').value = '';
+      openAdmin();
+    }
+
+    async function logoutAdmin() {
+      await db.auth.signOut();
+      activeAdminRoom = '';
+      openAdmin();
+    }
+
+    function setPreview(src) {
+      const wrap = document.getElementById('img-preview-wrap');
+      const img = document.getElementById('img-preview');
+      const safe = sanitizeImgSrc(src);
+      if (safe) { img.src = safe; wrap.classList.remove('hidden'); }
+      else { img.removeAttribute('src'); wrap.classList.add('hidden'); }
+    }
+
+    function clearPendingImg() {
+      pendingImg = '';
+      document.getElementById('p-img').value = '';
+      setPreview('');
+    }
+
+    document.getElementById('p-img').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        toast('2MB 이하 이미지만 선택해 주세요.');
+        e.target.value = '';
+        return;
+      }
+      try {
+        pendingImg = await compressImage(file, 720, 0.72);
+        setPreview(pendingImg);
+      } catch {
+        toast('이미지를 처리하지 못했습니다.');
+        clearPendingImg();
+      }
+    });
+
+    function compressImage(file, maxSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read_failed'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('decode_failed'));
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('p-edit-id').value = '';
+      document.getElementById('form-mode-label').textContent = '상품 등록';
+      document.getElementById('p-title').value = '';
+      document.getElementById('p-cat').value = '디지털상품';
+      document.getElementById('p-price').value = '';
+      document.getElementById('p-desc').value = '';
+      clearPendingImg();
+    }
+
+    function editProduct(id) {
+      const p = allProducts.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('p-edit-id').value = p.id;
+      document.getElementById('form-mode-label').textContent = '상품 수정';
+      document.getElementById('p-title').value = p.title;
+      document.getElementById('p-cat').value = p.category;
+      document.getElementById('p-price').value = p.price;
+      document.getElementById('p-desc').value = p.description || '';
+      pendingImg = sanitizeImgSrc(p.img || '');
+      setPreview(pendingImg);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function saveProduct() {
+      const editId = document.getElementById('p-edit-id').value;
+      const title = document.getElementById('p-title').value.trim();
+      const category = document.getElementById('p-cat').value;
+      const price = Math.max(0, Number(document.getElementById('p-price').value || 0));
+      const description = document.getElementById('p-desc').value.trim();
+      if (!title) return toast('상품명을 입력해 주세요.');
+
+      const payload = { title, category, price, description, img: pendingImg };
+      const { error } = editId
+        ? await db.from('products').update(payload).eq('id', editId)
+        : await db.from('products').insert([{ id: String(Date.now()), ...payload }]);
+
+      if (error) return toast('저장 실패: ' + error.message);
+      resetForm();
+      await loadProducts();
+      renderAdminProducts();
+      toast('저장되었습니다.');
+    }
+
+    async function deleteProduct(id) {
+      const { error } = await db.from('products').delete().eq('id', id);
+      if (error) return toast('삭제 실패: ' + error.message);
+      await loadProducts();
+      renderAdminProducts();
+      toast('삭제되었습니다.');
+    }
+
+    function renderAdminProducts() {
+      document.getElementById('admin-products').innerHTML = allProducts.map(p => `
+        <div class="list-row">
+          <span>[${escapeHtml(p.category)}] ${escapeHtml(p.title)} (${Number(p.price).toLocaleString()}원)</span>
+          <div class="row" style="margin:0;">
+            <button type="button" onclick="editProduct('${escapeHtml(p.id)}')">수정</button>
+            <button type="button" onclick="deleteProduct('${escapeHtml(p.id)}')">삭제</button>
+          </div>
+        </div>
+      `).join('') || '<p class="muted">등록된 상품이 없습니다.</p>';
+    }
+
+    async function loadAdminOrders() {
+      const { data, error } = await db
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) return;
+      document.getElementById('admin-orders').innerHTML = (data || []).map(o => `
+        <div class="list-row">
+          <div>
+            <strong>${escapeHtml(o.id)}</strong> · ${escapeHtml(o.buyer_name)} (입금자: ${escapeHtml(o.depositor_name)}) · ${Number(o.total).toLocaleString()}원<br/>
+            <span class="muted">${new Date(o.created_at).toLocaleString('ko-KR')} / ${(o.items || []).map(i => `${escapeHtml(i.title)}×${i.qty}`).join(', ')}</span><br/>
+            <span class="muted">${escapeHtml(o.buyer_phone)} / ${escapeHtml(o.address)} ${escapeHtml(o.address_detail || '')}</span>
+          </div>
+          <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)">
+            ${ORDER_STATUSES.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+          </select>
+        </div>
+      `).join('') || '<p class="muted">주문 내역이 없습니다.</p>';
+    }
+
+    async function updateOrderStatus(id, status) {
+      const { error } = await db.from('orders').update({ status }).eq('id', id);
+      if (error) return toast('상태 변경 실패: ' + error.message);
+      toast('주문 상태가 변경되었습니다.');
+    }
+
+    async function loadAdminRooms() {
+      const { data, error } = await db
+        .from('inquiries')
+        .select('room_id, buyer_name, message, created_at')
+        .order('created_at', { ascending: false });
+      if (error) return;
+
+      const roomsMap = new Map();
+      (data || []).forEach(r => {
+        if (!roomsMap.has(r.room_id)) roomsMap.set(r.room_id, r);
+      });
+      const rooms = Array.from(roomsMap.values());
+      document.getElementById('admin-room-list').innerHTML = rooms.map(r => `
+        <button type="button" class="room-chip ${activeAdminRoom === r.room_id ? 'active' : ''}"
+          onclick="selectAdminRoom('${escapeHtml(r.room_id)}', '${escapeHtml(r.buyer_name)}')">
+          <strong>${escapeHtml(r.buyer_name)}</strong> · <span style="opacity:.75;">${escapeHtml(r.message)}</span>
+        </button>
+      `).join('') || '<p class="muted">들어온 문의가 없습니다.</p>';
+    }
+
+    async function selectAdminRoom(roomId, buyerName) {
+      activeAdminRoom = roomId;
+      document.getElementById('admin-active-room-label').textContent = buyerName;
+      document.getElementById('admin-chat-wrap').classList.remove('hidden');
+      await loadAdminRoomMessages(roomId);
+      await loadAdminRooms();
+    }
+
+    async function loadAdminRoomMessages(roomId) {
+      const { data, error } = await db
+        .from('inquiries')
+        .select('*')
+        .eq('room_id', roomId)
+        .order('created_at', { ascending: true });
+      if (error) return;
+      renderMessages('admin-chat-box', data || [], 'admin');
+    }
+
+    async function sendAdminMessage() {
+      if (!activeAdminRoom) return;
+      const input = document.getElementById('admin-chat-input');
+      const message = input.value.trim();
+      if (!message) return;
+
+      const buyerName = document.getElementById('admin-active-room-label').textContent || '고객';
+      const { error } = await db.from('inquiries').insert([{
+        room_id: activeAdminRoom,
+        buyer_name: buyerName,
+        sender: 'admin',
+        message
+      }]);
+      if (error) return toast('전송 실패: ' + error.message);
+      input.value = '';
+      await loadAdminRoomMessages(activeAdminRoom);
+    }
+
+    updateCartCount();
+    loadProducts();
+  </script>
+</body>
+</html>
